@@ -23,12 +23,10 @@ class BreathingExerciseApp {
             volume: 0.7
         };
         
-        // Audio elements for MP3 files
+        // Audio elements for breathing sounds
         this.audioElements = {
             inhale: null,
-            exhale: null,
-            completion: null,
-            routineComplete: null
+            exhale: null
         };
         this.initAudio();
         
@@ -167,11 +165,9 @@ class BreathingExerciseApp {
             // Create audio directory structure: ./sounds/
             // Download and place these files in your project:
             
-            // Audio files - supports MP3, WAV, AIFF, etc.
+            // Load breathing sounds
             this.audioElements.inhale = new Audio('./sounds/inhale.mp3');
             this.audioElements.exhale = new Audio('./sounds/exhale.mp3');
-            this.audioElements.completion = new Audio('./sounds/completion.mp3');
-            this.audioElements.routineComplete = new Audio('./sounds/routine-complete.mp3');
             
             // Option 2: Use free online resources (may have CORS issues)
             // this.audioElements.inhale = new Audio('https://www.soundjay.com/misc/sounds/bell-ringing-05.wav');
@@ -187,8 +183,6 @@ class BreathingExerciseApp {
                         // Disable this audio element to prevent further errors
                         if (audio === this.audioElements.inhale) this.audioElements.inhale = null;
                         if (audio === this.audioElements.exhale) this.audioElements.exhale = null;
-                        if (audio === this.audioElements.completion) this.audioElements.completion = null;
-                        if (audio === this.audioElements.routineComplete) this.audioElements.routineComplete = null;
                     });
                     
                     // Log when audio loads successfully
@@ -198,7 +192,7 @@ class BreathingExerciseApp {
                 }
             });
             
-            console.log('Audio initialized - place MP3 files in ./sounds/ directory');
+            console.log('Audio initialized - inhale.mp3 and exhale.mp3 loaded');
         } catch (e) {
             console.log('Audio initialization failed:', e);
         }
@@ -487,10 +481,6 @@ class BreathingExerciseApp {
         document.getElementById('start-btn').style.display = 'none';
         document.getElementById('stop-btn').style.display = 'inline-block';
         
-        // Resume audio context if needed
-        if (this.audioContext && this.audioContext.state === 'suspended') {
-            this.audioContext.resume();
-        }
         
         this.runExercise();
     }
@@ -743,60 +733,31 @@ class BreathingExerciseApp {
         }, inhaleTime);
     }
     
-    // Natural breath sound generation methods
-    createNoiseBuffer(duration = 1, type = 'white') {
-        const sampleRate = this.audioContext.sampleRate;
-        const frameCount = sampleRate * duration;
-        const buffer = this.audioContext.createBuffer(1, frameCount, sampleRate);
-        const output = buffer.getChannelData(0);
-        
-        if (type === 'pink') {
-            // Pink noise for more natural breath texture
-            let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
-            for (let i = 0; i < frameCount; i++) {
-                const white = Math.random() * 2 - 1;
-                b0 = 0.99886 * b0 + white * 0.0555179;
-                b1 = 0.99332 * b1 + white * 0.0750759;
-                b2 = 0.96900 * b2 + white * 0.1538520;
-                b3 = 0.86650 * b3 + white * 0.3104856;
-                b4 = 0.55000 * b4 + white * 0.5329522;
-                b5 = -0.7616 * b5 - white * 0.0168980;
-                output[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11;
-                b6 = white * 0.115926;
+    // Settings management
+    loadSettings() {
+        try {
+            const saved = localStorage.getItem('breathing-app-settings');
+            if (saved) {
+                const settings = JSON.parse(saved);
+                this.settings = { ...this.settings, ...settings };
             }
-        } else {
-            // White noise fallback
-            for (let i = 0; i < frameCount; i++) {
-                output[i] = Math.random() * 2 - 1;
-            }
+        } catch (e) {
+            console.log('Failed to load settings:', e);
         }
         
-        return buffer;
+        // Update UI elements
+        document.getElementById('audio-enabled').checked = this.settings.audioEnabled;
+        document.getElementById('vibration-enabled').checked = this.settings.vibrationEnabled;
+        document.getElementById('voice-enabled').checked = this.settings.voiceEnabled;
+        document.getElementById('volume-slider').value = this.settings.volume * 100;
     }
     
-    createBreathFilter(frequency, q = 1) {
-        const filter = this.audioContext.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.frequency.value = frequency;
-        filter.Q.value = q;
-        return filter;
-    }
-    
-    createReverbEffect(roomSize = 0.3, decay = 2) {
-        const convolver = this.audioContext.createConvolver();
-        const length = this.audioContext.sampleRate * decay;
-        const impulse = this.audioContext.createBuffer(2, length, this.audioContext.sampleRate);
-        
-        for (let channel = 0; channel < 2; channel++) {
-            const channelData = impulse.getChannelData(channel);
-            for (let i = 0; i < length; i++) {
-                const n = length - i;
-                channelData[i] = (Math.random() * 2 - 1) * Math.pow(n / length, roomSize);
-            }
+    saveSettings() {
+        try {
+            localStorage.setItem('breathing-app-settings', JSON.stringify(this.settings));
+        } catch (e) {
+            console.log('Failed to save settings:', e);
         }
-        
-        convolver.buffer = impulse;
-        return convolver;
     }
     
     playSound(type) {
@@ -834,421 +795,16 @@ class BreathingExerciseApp {
     }
     
     playCompletionSound() {
-        if (!this.settings.audioEnabled) return;
-        
-        try {
-            const audio = this.audioElements.completion;
-            if (audio) {
-                audio.currentTime = 0;
-                audio.volume = this.settings.volume * 0.4;
-                audio.play().catch(e => {
-                    console.log('Completion audio play failed - make sure completion.mp3 exists in ./sounds/ directory:', e);
-                });
-            }
-        } catch (e) {
-            console.log('Error playing completion sound:', e);
-        }
+        // No completion sound - just rely on visual feedback and vibration
+        console.log('Exercise completed');
     }
 
     playRoutineCompletionSound() {
-        if (!this.settings.audioEnabled) return;
-        
-        try {
-            const audio = this.audioElements.routineComplete;
-            if (audio) {
-                audio.currentTime = 0;
-                audio.volume = this.settings.volume * 0.5;
-                audio.play().catch(e => {
-                    console.log('Routine completion audio play failed - make sure routine-complete.mp3 exists in ./sounds/ directory:', e);
-                });
-            }
-        } catch (e) {
-            console.log('Error playing routine completion sound:', e);
-        }
+        // No routine completion sound - just rely on visual feedback and vibration
+        console.log('Routine completed');
     }
     
-    // Legacy method kept for compatibility
-    playNaturalInhale(startTime, baseVolume) {
-        const duration = 2.0;
-        
-        // Layer 1: Soft breath foundation with filtered noise
-        const noiseBuffer = this.createNoiseBuffer(duration, 'pink');
-        const noiseSource = this.audioContext.createBufferSource();
-        noiseSource.buffer = noiseBuffer;
-        
-        const breathFilter = this.createBreathFilter(800, 3);
-        const noiseGain = this.audioContext.createGain();
-        
-        noiseSource.connect(breathFilter);
-        breathFilter.connect(noiseGain);
-        noiseGain.connect(this.audioContext.destination);
-        
-        // Gentle inhale envelope - gradually rising
-        noiseGain.gain.setValueAtTime(0, startTime);
-        noiseGain.gain.exponentialRampToValueAtTime(baseVolume * 0.4, startTime + 0.4);
-        noiseGain.gain.exponentialRampToValueAtTime(baseVolume * 0.6, startTime + 1.2);
-        noiseGain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
-        
-        // Filter sweep for breath-like quality
-        breathFilter.frequency.setValueAtTime(400, startTime);
-        breathFilter.frequency.exponentialRampToValueAtTime(1200, startTime + duration);
-        
-        noiseSource.start(startTime);
-        noiseSource.stop(startTime + duration);
-        
-        // Layer 2: Warm harmonic foundation
-        const harmonic = this.audioContext.createOscillator();
-        const harmonicGain = this.audioContext.createGain();
-        const harmonicFilter = this.audioContext.createBiquadFilter();
-        
-        harmonicFilter.type = 'lowpass';
-        harmonicFilter.frequency.value = 800;
-        harmonicFilter.Q.value = 0.5;
-        
-        harmonic.connect(harmonicFilter);
-        harmonicFilter.connect(harmonicGain);
-        harmonicGain.connect(this.audioContext.destination);
-        
-        harmonic.type = 'sine';
-        harmonic.frequency.setValueAtTime(120, startTime);
-        harmonic.frequency.exponentialRampToValueAtTime(180, startTime + duration);
-        
-        harmonicGain.gain.setValueAtTime(0, startTime);
-        harmonicGain.gain.exponentialRampToValueAtTime(baseVolume * 0.3, startTime + 0.5);
-        harmonicGain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
-        
-        harmonic.start(startTime);
-        harmonic.stop(startTime + duration);
-    }
-    
-    playNaturalExhale(startTime, baseVolume) {
-        const duration = 2.5;
-        
-        // Layer 1: Breath noise with natural texture
-        const noiseBuffer = this.createNoiseBuffer(duration, 'pink');
-        const noiseSource = this.audioContext.createBufferSource();
-        noiseSource.buffer = noiseBuffer;
-        
-        const breathFilter = this.createBreathFilter(600, 2);
-        const noiseGain = this.audioContext.createGain();
-        
-        noiseSource.connect(breathFilter);
-        breathFilter.connect(noiseGain);
-        noiseGain.connect(this.audioContext.destination);
-        
-        // Exhale envelope - strong start, gentle fade
-        noiseGain.gain.setValueAtTime(0, startTime);
-        noiseGain.gain.exponentialRampToValueAtTime(baseVolume * 0.7, startTime + 0.2);
-        noiseGain.gain.exponentialRampToValueAtTime(baseVolume * 0.4, startTime + 1.0);
-        noiseGain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
-        
-        // Filter sweep for natural breath release
-        breathFilter.frequency.setValueAtTime(800, startTime);
-        breathFilter.frequency.exponentialRampToValueAtTime(300, startTime + duration);
-        
-        noiseSource.start(startTime);
-        noiseSource.stop(startTime + duration);
-        
-        // Layer 2: Warm, descending harmonic
-        const harmonic = this.audioContext.createOscillator();
-        const harmonicGain = this.audioContext.createGain();
-        const harmonicFilter = this.audioContext.createBiquadFilter();
-        
-        harmonicFilter.type = 'lowpass';
-        harmonicFilter.frequency.value = 600;
-        harmonicFilter.Q.value = 0.8;
-        
-        harmonic.connect(harmonicFilter);
-        harmonicFilter.connect(harmonicGain);
-        harmonicGain.connect(this.audioContext.destination);
-        
-        harmonic.type = 'triangle';
-        harmonic.frequency.setValueAtTime(200, startTime);
-        harmonic.frequency.exponentialRampToValueAtTime(120, startTime + duration);
-        
-        harmonicGain.gain.setValueAtTime(0, startTime);
-        harmonicGain.gain.exponentialRampToValueAtTime(baseVolume * 0.25, startTime + 0.3);
-        harmonicGain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
-        
-        harmonic.start(startTime);
-        harmonic.stop(startTime + duration);
-    }
-    
-    playWaveInhale(startTime, baseVolume) {
-        const duration = 2.2;
-        
-        // Ocean-like texture with multiple noise layers
-        const noiseBuffer = this.createNoiseBuffer(duration, 'pink');
-        const noiseSource = this.audioContext.createBufferSource();
-        noiseSource.buffer = noiseBuffer;
-        
-        // Create wave-like filtering
-        const waveFilter1 = this.createBreathFilter(300, 1.5);
-        const waveFilter2 = this.createBreathFilter(150, 2);
-        const waveGain = this.audioContext.createGain();
-        
-        noiseSource.connect(waveFilter1);
-        waveFilter1.connect(waveFilter2);
-        waveFilter2.connect(waveGain);
-        waveGain.connect(this.audioContext.destination);
-        
-        // Wave receding envelope
-        waveGain.gain.setValueAtTime(0, startTime);
-        waveGain.gain.exponentialRampToValueAtTime(baseVolume * 0.5, startTime + 0.6);
-        waveGain.gain.exponentialRampToValueAtTime(baseVolume * 0.8, startTime + 1.4);
-        waveGain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
-        
-        // Simulate wave recession with filter modulation
-        waveFilter1.frequency.setValueAtTime(200, startTime);
-        waveFilter1.frequency.exponentialRampToValueAtTime(500, startTime + duration);
-        waveFilter2.frequency.setValueAtTime(100, startTime);
-        waveFilter2.frequency.exponentialRampToValueAtTime(250, startTime + duration);
-        
-        noiseSource.start(startTime);
-        noiseSource.stop(startTime + duration);
-        
-        // Subtle wave harmonics
-        const waveHarmonic = this.audioContext.createOscillator();
-        const waveHarmonicGain = this.audioContext.createGain();
-        
-        waveHarmonic.connect(waveHarmonicGain);
-        waveHarmonicGain.connect(this.audioContext.destination);
-        
-        waveHarmonic.type = 'sine';
-        waveHarmonic.frequency.setValueAtTime(80, startTime);
-        waveHarmonic.frequency.exponentialRampToValueAtTime(120, startTime + duration);
-        
-        waveHarmonicGain.gain.setValueAtTime(0, startTime);
-        waveHarmonicGain.gain.exponentialRampToValueAtTime(baseVolume * 0.15, startTime + 0.8);
-        waveHarmonicGain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
-        
-        waveHarmonic.start(startTime);
-        waveHarmonic.stop(startTime + duration);
-    }
-    
-    playWaveExhale(startTime, baseVolume) {
-        const duration = 3.0;
-        
-        // Rich "sshh" texture with multiple layers
-        const noiseBuffer = this.createNoiseBuffer(duration, 'white');
-        const noiseSource = this.audioContext.createBufferSource();
-        noiseSource.buffer = noiseBuffer;
-        
-        // High-frequency emphasis for "sshh" sound
-        const sshFilter1 = this.audioContext.createBiquadFilter();
-        sshFilter1.type = 'highpass';
-        sshFilter1.frequency.value = 2000;
-        sshFilter1.Q.value = 0.7;
-        
-        const sshFilter2 = this.audioContext.createBiquadFilter();
-        sshFilter2.type = 'peaking';
-        sshFilter2.frequency.value = 4000;
-        sshFilter2.Q.value = 2;
-        sshFilter2.gain.value = 6;
-        
-        const waveGain = this.audioContext.createGain();
-        
-        noiseSource.connect(sshFilter1);
-        sshFilter1.connect(sshFilter2);
-        sshFilter2.connect(waveGain);
-        waveGain.connect(this.audioContext.destination);
-        
-        // Wave rushing envelope - strong start, natural decay
-        waveGain.gain.setValueAtTime(0, startTime);
-        waveGain.gain.exponentialRampToValueAtTime(baseVolume * 0.8, startTime + 0.1);
-        waveGain.gain.exponentialRampToValueAtTime(baseVolume * 0.6, startTime + 0.8);
-        waveGain.gain.exponentialRampToValueAtTime(baseVolume * 0.3, startTime + 2.0);
-        waveGain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
-        
-        // Dynamic filtering for wave movement
-        sshFilter1.frequency.setValueAtTime(3000, startTime);
-        sshFilter1.frequency.exponentialRampToValueAtTime(1500, startTime + duration);
-        sshFilter2.frequency.setValueAtTime(5000, startTime);
-        sshFilter2.frequency.exponentialRampToValueAtTime(3000, startTime + duration);
-        
-        noiseSource.start(startTime);
-        noiseSource.stop(startTime + duration);
-        
-        // Lower frequency wave rumble
-        const rumbleBuffer = this.createNoiseBuffer(duration, 'pink');
-        const rumbleSource = this.audioContext.createBufferSource();
-        rumbleSource.buffer = rumbleBuffer;
-        
-        const rumbleFilter = this.audioContext.createBiquadFilter();
-        rumbleFilter.type = 'lowpass';
-        rumbleFilter.frequency.value = 200;
-        rumbleFilter.Q.value = 2;
-        
-        const rumbleGain = this.audioContext.createGain();
-        
-        rumbleSource.connect(rumbleFilter);
-        rumbleFilter.connect(rumbleGain);
-        rumbleGain.connect(this.audioContext.destination);
-        
-        rumbleGain.gain.setValueAtTime(0, startTime);
-        rumbleGain.gain.exponentialRampToValueAtTime(baseVolume * 0.3, startTime + 0.2);
-        rumbleGain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
-        
-        rumbleSource.start(startTime);
-        rumbleSource.stop(startTime + duration);
-    }
-    
-    playCompletionSound() {
-        if (!this.settings.audioEnabled || !this.audioContext) return;
-        
-        try {
-            const baseVolume = this.settings.volume * 0.12;
-            
-            // Gentle singing bowl-like completion sound
-            const frequencies = [261.63, 329.63, 392.00]; // C-E-G harmonious triad
-            
-            frequencies.forEach((freq, index) => {
-                setTimeout(() => {
-                    // Primary tone
-                    const osc = this.audioContext.createOscillator();
-                    const gain = this.audioContext.createGain();
-                    const filter = this.audioContext.createBiquadFilter();
-                    
-                    // Warm, bell-like filtering
-                    filter.type = 'lowpass';
-                    filter.frequency.value = freq * 2;
-                    filter.Q.value = 1;
-                    
-                    osc.connect(filter);
-                    filter.connect(gain);
-                    gain.connect(this.audioContext.destination);
-                    
-                    osc.frequency.setValueAtTime(freq, this.audioContext.currentTime);
-                    osc.type = 'sine';
-                    
-                    // Gentle attack and long decay like a singing bowl
-                    gain.gain.setValueAtTime(0, this.audioContext.currentTime);
-                    gain.gain.exponentialRampToValueAtTime(baseVolume, this.audioContext.currentTime + 0.1);
-                    gain.gain.exponentialRampToValueAtTime(0.001, this.audioContext.currentTime + 2.0);
-                    
-                    osc.start(this.audioContext.currentTime);
-                    osc.stop(this.audioContext.currentTime + 2.0);
-                    
-                    // Subtle harmonic overtone
-                    const harmonicOsc = this.audioContext.createOscillator();
-                    const harmonicGain = this.audioContext.createGain();
-                    
-                    harmonicOsc.connect(harmonicGain);
-                    harmonicGain.connect(this.audioContext.destination);
-                    
-                    harmonicOsc.frequency.setValueAtTime(freq * 2, this.audioContext.currentTime);
-                    harmonicOsc.type = 'sine';
-                    
-                    harmonicGain.gain.setValueAtTime(0, this.audioContext.currentTime);
-                    harmonicGain.gain.exponentialRampToValueAtTime(baseVolume * 0.3, this.audioContext.currentTime + 0.2);
-                    harmonicGain.gain.exponentialRampToValueAtTime(0.001, this.audioContext.currentTime + 1.5);
-                    
-                    harmonicOsc.start(this.audioContext.currentTime);
-                    harmonicOsc.stop(this.audioContext.currentTime + 1.5);
-                    
-                }, index * 200);
-            });
-            
-        } catch (e) {
-            console.log('Error playing completion sound:', e);
-        }
-    }
-    
-    playRoutineCompletionSound() {
-        if (!this.settings.audioEnabled || !this.audioContext) return;
-        
-        try {
-            const baseVolume = this.settings.volume * 0.15;
-            
-            // Extended celebration with healing frequencies - like temple bells
-            const phrases = [
-                [261.63, 329.63, 392.00], // C-E-G ascending
-                [392.00, 329.63, 261.63], // G-E-C descending  
-                [523.25, 659.25, 783.99]  // C-E-G octave higher
-            ];
-            
-            phrases.forEach((phrase, phraseIndex) => {
-                phrase.forEach((freq, noteIndex) => {
-                    setTimeout(() => {
-                        // Primary singing bowl tone
-                        const osc = this.audioContext.createOscillator();
-                        const gain = this.audioContext.createGain();
-                        const filter = this.audioContext.createBiquadFilter();
-                        const reverb = this.createReverbEffect(0.4, 3);
-                        
-                        // Warm, resonant filtering
-                        filter.type = 'lowpass';
-                        filter.frequency.value = freq * 3;
-                        filter.Q.value = 1.5;
-                        
-                        osc.connect(filter);
-                        filter.connect(gain);
-                        gain.connect(reverb);
-                        reverb.connect(this.audioContext.destination);
-                        
-                        osc.frequency.setValueAtTime(freq, this.audioContext.currentTime);
-                        osc.type = 'sine';
-                        
-                        // Ceremonial bell-like envelope
-                        const attack = 0.05;
-                        const decay = 2.5;
-                        gain.gain.setValueAtTime(0, this.audioContext.currentTime);
-                        gain.gain.exponentialRampToValueAtTime(baseVolume, this.audioContext.currentTime + attack);
-                        gain.gain.exponentialRampToValueAtTime(0.001, this.audioContext.currentTime + decay);
-                        
-                        osc.start(this.audioContext.currentTime);
-                        osc.stop(this.audioContext.currentTime + decay);
-                        
-                        // Rich harmonic overtones for depth
-                        [2, 3, 4].forEach((harmonic) => {
-                            const harmonicOsc = this.audioContext.createOscillator();
-                            const harmonicGain = this.audioContext.createGain();
-                            
-                            harmonicOsc.connect(harmonicGain);
-                            harmonicGain.connect(reverb);
-                            
-                            harmonicOsc.frequency.setValueAtTime(freq * harmonic, this.audioContext.currentTime);
-                            harmonicOsc.type = 'sine';
-                            
-                            const harmonicVolume = baseVolume * (0.4 / (harmonic + 1));
-                            harmonicGain.gain.setValueAtTime(0, this.audioContext.currentTime);
-                            harmonicGain.gain.exponentialRampToValueAtTime(harmonicVolume, this.audioContext.currentTime + attack * 2);
-                            harmonicGain.gain.exponentialRampToValueAtTime(0.001, this.audioContext.currentTime + decay * 0.8);
-                            
-                            harmonicOsc.start(this.audioContext.currentTime);
-                            harmonicOsc.stop(this.audioContext.currentTime + decay * 0.8);
-                        });
-                        
-                    }, (phraseIndex * 1000) + (noteIndex * 300));
-                });
-            });
-            
-            // Final sustained resonance
-            setTimeout(() => {
-                const finalOsc = this.audioContext.createOscillator();
-                const finalGain = this.audioContext.createGain();
-                const finalReverb = this.createReverbEffect(0.6, 4);
-                
-                finalOsc.connect(finalGain);
-                finalGain.connect(finalReverb);
-                finalReverb.connect(this.audioContext.destination);
-                
-                finalOsc.frequency.setValueAtTime(130.81, this.audioContext.currentTime); // Low C
-                finalOsc.type = 'sine';
-                
-                finalGain.gain.setValueAtTime(0, this.audioContext.currentTime);
-                finalGain.gain.exponentialRampToValueAtTime(baseVolume * 0.6, this.audioContext.currentTime + 0.3);
-                finalGain.gain.exponentialRampToValueAtTime(0.001, this.audioContext.currentTime + 4.0);
-                
-                finalOsc.start(this.audioContext.currentTime);
-                finalOsc.stop(this.audioContext.currentTime + 4.0);
-            }, 3000);
-            
-        } catch (e) {
-            console.log('Error playing routine completion sound:', e);
-        }
-    }
-    
+    // Vibration feedback
     vibrate(duration) {
         if (!this.settings.vibrationEnabled || !navigator.vibrate) return;
         
@@ -1258,41 +814,9 @@ class BreathingExerciseApp {
             console.log('Vibration not supported');
         }
     }
-    
-    loadSettings() {
-        try {
-            const saved = localStorage.getItem('breathing-exercise-settings');
-            if (saved) {
-                this.settings = { ...this.settings, ...JSON.parse(saved) };
-            }
-        } catch (e) {
-            console.log('Error loading settings');
-        }
-        
-        // Update UI
-        document.getElementById('audio-enabled').checked = this.settings.audioEnabled;
-        document.getElementById('vibration-enabled').checked = this.settings.vibrationEnabled;
-        document.getElementById('voice-enabled').checked = this.settings.voiceEnabled;
-        document.getElementById('volume-slider').value = this.settings.volume * 100;
-    }
-    
-    saveSettings() {
-        try {
-            localStorage.setItem('breathing-exercise-settings', JSON.stringify(this.settings));
-        } catch (e) {
-            console.log('Error saving settings');
-        }
-    }
 }
 
 // Initialize app when DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
-    new BreathingExerciseApp();
-});
-
-// Handle visibility change to pause/resume audio context
-document.addEventListener('visibilitychange', () => {
-    if (document.hidden && window.app && window.app.audioContext) {
-        window.app.audioContext.suspend();
-    }
+    window.breathingApp = new BreathingExerciseApp();
 });
