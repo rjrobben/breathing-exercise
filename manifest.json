@@ -1,0 +1,22 @@
+{
+  "name": "Breathing Exercise Guide",
+  "short_name": "Breathe",
+  "description": "A PWA for practicing breathing exercises with audio and vibration cues",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#2c3e50",
+  "theme_color": "#3498db",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='192' height='192' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='24' fill='%233498db'/%3E%3Ccircle cx='96' cy='96' r='40' fill='white' opacity='0.9'/%3E%3Cpath d='M96 76v40M76 96h40' stroke='%233498db' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='512' height='512' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='64' fill='%233498db'/%3E%3Ccircle cx='256' cy='256' r='100' fill='white' opacity='0.9'/%3E%3Cpath d='M256 206v100M206 256h100' stroke='%233498db' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml"
+    }
+  ]
+}

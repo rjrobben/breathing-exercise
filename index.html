@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Breathing Exercise Guide</title>
+    <meta name="description" content="Practice breathing exercises with audio and vibration cues">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#3498db">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app">
+        <header>
+            <h1>🫁 Breathing Exercise Guide</h1>
+            <p>Practice breathing exercises with audio cues</p>
+        </header>
+
+        <main id="main-content">
+            <!-- Exercise Selection Screen -->
+            <div id="exercise-list" class="screen active">
+                <div class="routine-card" id="start-routine-card">
+                    <h3>🌟 Start Complete Routine</h3>
+                    <p>Complete guided session (Exercises 1-5, ~23 minutes)</p>
+                    <div class="routine-details">
+                        <span>Comprehensive breathing practice</span>
+                    </div>
+                </div>
+                
+                <div class="exercise-card" data-exercise="1">
+                    <h3>Exercise 1: Yawning & Flower Breathing</h3>
+                    <p>Deep breathing with yawning and imaginary flower scents</p>
+                </div>
+                
+                <div class="exercise-card" data-exercise="2">
+                    <h3>Exercise 2: Beach Wave Breathing</h3>
+                    <p>Mirror wave movements with 'sshh' sounds</p>
+                </div>
+                
+                <div class="exercise-card" data-exercise="3">
+                    <h3>Exercise 3: Diaphragm Awareness</h3>
+                    <p>Hand placement to feel abdominal movement</p>
+                </div>
+                
+                <div class="exercise-card" data-exercise="4">
+                    <h3>Exercise 4: Timed Breathing</h3>
+                    <p>3 seconds in, 10 seconds out with 'sshh'</p>
+                </div>
+                
+                <div class="exercise-card" data-exercise="5">
+                    <h3>Exercise 5: Counting Breaths</h3>
+                    <p>Progressive counting from 2 to 10</p>
+                </div>
+                
+                <div class="exercise-card" data-exercise="6">
+                    <h3>Exercise 6: Advanced Practice</h3>
+                    <p>Sitting and standing variations</p>
+                </div>
+            </div>
+
+            <!-- Transition Screen -->
+            <div id="transition-screen" class="screen">
+                <div class="transition-content">
+                    <h2>Well Done! 🎉</h2>
+                    <div class="transition-progress">
+                        <div id="transition-text">Preparing next exercise...</div>
+                        <div id="countdown-display">15</div>
+                        <div class="countdown-label">seconds until next exercise</div>
+                    </div>
+                    <div id="next-exercise-preview">
+                        <h3 id="next-exercise-title">Next: Exercise Title</h3>
+                        <p id="next-exercise-description">Exercise description</p>
+                    </div>
+                    <div class="transition-controls">
+                        <button id="skip-transition-btn" class="btn primary">Start Now</button>
+                        <button id="exit-routine-transition-btn" class="btn secondary">Exit Routine</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Exercise Screen -->
+            <div id="exercise-screen" class="screen">
+                <div class="exercise-header">
+                    <button id="back-btn" class="btn secondary">← Back</button>
+                    <h2 id="exercise-title"></h2>
+                </div>
+                
+                <div id="exercise-instructions" class="instructions"></div>
+                
+                <div class="breathing-visual">
+                    <div id="breathing-circle" class="circle"></div>
+                    <div id="breathing-text" class="breathing-text">Ready</div>
+                </div>
+                
+                <div class="controls">
+                    <button id="start-btn" class="btn primary">Start Exercise</button>
+                    <button id="stop-btn" class="btn secondary" style="display: none;">Stop</button>
+                    <button id="exit-routine-btn" class="btn secondary" style="display: none;">Exit Routine</button>
+                    <button id="settings-btn" class="btn secondary">Settings</button>
+                </div>
+                
+                <div class="progress">
+                    <div id="progress-text">Tap Start to begin</div>
+                    <div id="cycle-counter">Cycle: 0</div>
+                </div>
+            </div>
+
+            <!-- Settings Screen -->
+            <div id="settings-screen" class="screen">
+                <div class="settings-header">
+                    <button id="settings-back-btn" class="btn secondary">← Back</button>
+                    <h2>Settings</h2>
+                </div>
+                
+                <div class="settings-group">
+                    <h3>Audio Cues</h3>
+                    <label class="switch">
+                        <input type="checkbox" id="audio-enabled" checked>
+                        <span class="slider"></span>
+                        Enable Audio Cues
+                    </label>
+                    
+                    <label for="volume-slider">Volume:</label>
+                    <input type="range" id="volume-slider" min="0" max="100" value="70" class="volume-slider">
+                </div>
+                
+                <div class="settings-group">
+                    <h3>Vibration</h3>
+                    <label class="switch">
+                        <input type="checkbox" id="vibration-enabled" checked>
+                        <span class="slider"></span>
+                        Enable Vibration
+                    </label>
+                </div>
+                
+                <div class="settings-group">
+                    <h3>Voice Instructions</h3>
+                    <label class="switch">
+                        <input type="checkbox" id="voice-enabled" checked>
+                        <span class="slider"></span>
+                        Enable Voice Guidance
+                    </label>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                    .then(registration => console.log('SW registered'))
+                    .catch(registrationError => console.log('SW registration failed'));
+            });
+        }
+    </script>
+</body>
+</html>
