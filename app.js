@@ -804,14 +804,18 @@ class BreathingExerciseApp {
         
         try {
             let audio;
+            let volumeMultiplier;
+            
             switch (type) {
                 case 'inhale':
                 case 'wave-inhale':
                     audio = this.audioElements.inhale;
+                    volumeMultiplier = 0.6; // Louder for inhale
                     break;
                 case 'exhale':
                 case 'wave-exhale':
                     audio = this.audioElements.exhale;
+                    volumeMultiplier = 0.2; // Softer for exhale
                     break;
                 default:
                     return;
@@ -819,7 +823,7 @@ class BreathingExerciseApp {
             
             if (audio) {
                 audio.currentTime = 0; // Reset to beginning
-                audio.volume = this.settings.volume * 0.3;
+                audio.volume = this.settings.volume * volumeMultiplier;
                 audio.play().catch(e => {
                     console.log('Audio play failed - make sure files exist in ./sounds/ directory:', e);
                 });
